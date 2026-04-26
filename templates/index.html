@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知助手</title>
+    <style>
+        :root {
+            --bg: #f7faff;
+            --bg-soft: #eef4ff;
+            --bg-accent: #dbeafe;
+            --panel: #ffffff;
+            --line: #d9e2f0;
+            --text: #111827;
+            --subtext: #667085;
+            --primary: #2f66e0;
+            --primary-hover: #1d4ed8;
+            --secondary: #475467;
+            --secondary-hover: #344054;
+            --ok: #047857;
+            --err: #b91c1c;
+            --info: #1d4ed8;
+        }
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(900px 420px at 50% -60px, rgba(96, 165, 250, 0.22) 0%, rgba(96, 165, 250, 0) 68%),
+                radial-gradient(720px 360px at 0% 18%, rgba(125, 211, 252, 0.18) 0%, rgba(125, 211, 252, 0) 62%),
+                linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 38%, #ffffff 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 40px 16px 56px;
+            box-sizing: border-box;
+        }
+        body.modal-open {
+            overflow: hidden;
+        }
+        .card {
+            width: 100%;
+            max-width: 520px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(217, 226, 240, 0.92);
+            border-radius: 18px;
+            box-shadow:
+                0 20px 44px rgba(15, 23, 42, 0.08),
+                0 6px 18px rgba(59, 130, 246, 0.08);
+            padding: 22px 22px 20px;
+            box-sizing: border-box;
+        }
+        h1.page-title {
+            margin: 0 0 18px;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #334155;
+        }
+        .field {
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 12px;
+            color: #475467;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+        .capture-panel {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+            background: linear-gradient(180deg, #fcfdff 0%, #f8fbff 100%);
+        }
+        .paste-zone {
+            border: 1px dashed #94a3b8;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 12px;
+            font-size: 13px;
+            color: #475467;
+            text-align: center;
+            user-select: none;
+        }
+        .paste-zone.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+        .paste-preview {
+            margin-top: 8px;
+            max-width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            display: none;
+        }
+        .capture-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        input[type="file"], input[type="text"], select, button, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            background: #fff;
+            color: var(--text);
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
+        }
+        .inline-two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            align-items: end;
+        }
+        button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s ease;
+            margin-top: 6px;
+        }
+        button:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .ghost-btn,
+        .secondary-btn {
+            width: auto;
+            margin-top: 0;
+            background: #fff;
+            color: var(--secondary);
+            border: 1px solid var(--line);
+        }
+        .ghost-btn:hover:not(:disabled),
+        .secondary-btn:hover:not(:disabled) {
+            background: #f8fafc;
+            color: var(--secondary-hover);
+        }
+        .hint {
+            font-size: 12px;
+            color: var(--subtext);
+            margin-top: 6px;
+            line-height: 1.45;
+        }
+        .progress-wrap {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+        .progress-label {
+            font-size: 12px;
+            color: #475467;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+        .progress-bar-wrap {
+            width: 100%;
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+            transition: width .25s ease;
+        }
+        .progress-percent {
+            font-size: 12px;
+            color: #475467;
+            margin-bottom: 6px;
+            text-align: right;
+        }
+        #progressText {
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+            min-height: 1.5em;
+        }
+        .id-board {
+            margin-top: 6px;
+            padding: 8px 10px;
+            border: 1px dashed var(--line);
+            border-radius: 8px;
+            background: #f8fafc;
+            font-size: 12px;
+            color: #475467;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .id-details {
+            margin-top: 8px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #ffffff;
+        }
+        .id-summary {
+            list-style: none;
+            cursor: pointer;
+            font-size: 12px;
+            color: #475467;
+            padding: 8px 10px;
+            user-select: none;
+        }
+        .id-summary::-webkit-details-marker {
+            display: none;
+        }
+        .log-board {
+            margin-top: 8px;
+            max-height: 180px;
+            overflow: auto;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #f9fbff;
+            font-size: 12px;
+            color: #334155;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            font-family: "Consolas", "SFMono-Regular", "Menlo", monospace;
+        }
+        .status {
+            margin-top: 12px;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            display: none;
+        }
+        .status.visible {
+            display: block;
+        }
+        .status.ok {
+            color: var(--ok);
+            background: #ecfdf3;
+            border: 1px solid #a7f3d0;
+        }
+        .status.err {
+            color: var(--err);
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+        .status.info {
+            color: var(--info);
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+            z-index: 999;
+        }
+        .modal-overlay.visible {
+            display: flex;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 620px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.24);
+            border: 1px solid var(--line);
+            padding: 18px;
+            box-sizing: border-box;
+        }
+        .modal-title {
+            margin: 0 0 6px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .modal-desc {
+            margin: 0 0 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--subtext);
+        }
+        .preview-grid {
+            display: grid;
+            gap: 12px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .modal-actions button {
+            margin-top: 0;
+        }
+        .modal-actions .primary-btn {
+            flex: 1.3;
+        }
+        .modal-actions .secondary-btn,
+        .modal-actions .ghost-btn {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1 class="page-title">通知助手</h1>
+        <form id="notice-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="field capture-panel">
+                <div class="section-title">截图输入</div>
+                <label for="pasteZone">粘贴截图</label>
+                <div id="pasteZone" class="paste-zone" tabindex="0">点击这里后按 Ctrl+V 粘贴图片</div>
+                <img id="pastePreview" class="paste-preview" alt="粘贴图片预览">
+                <div class="capture-actions">
+                    <button id="clearPastedBtn" class="ghost-btn" type="button">清除粘贴图片</button>
+                </div>
+                <label for="image" style="margin-top:10px;">上传文件（备选）</label>
+                <input id="image" type="file" name="image" accept="image/*">
+            </div>
+
+            <div class="field">
+                <label for="source">来源</label>
+                <select id="source" name="source">
+                    {% for source in sources %}
+                    <option value="{{ source }}" {% if source == "QQ" %}selected{% endif %}>{{ source }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="priority">优先级</label>
+                <select id="priority" name="priority">
+                    {% for priority in priorities %}
+                    <option value="{{ priority }}" {% if priority == "高" %}selected{% endif %}>{{ priority }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label>负责人</label>
+                <div class="inline-two">
+                    <div>
+                        <select id="assignee_select" name="assignee_select">
+                            <option value="">请选择负责人</option>
+                            {% for assignee in assignees %}
+                            <option value="{{ assignee }}">{{ assignee }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <input id="assignee_input" name="assignee_input" type="text" placeholder="输入负责人姓名">
+                    </div>
+                </div>
+                <div class="hint">若手动输入不为空，则优先使用手动输入值。</div>
+            </div>
+
+            <button type="submit" id="submitBtn">先提取并预览结果</button>
+        </form>
+
+        <div class="progress-wrap">
+            <div class="progress-label">处理结果</div>
+            <div class="progress-bar-wrap">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+            <div id="progressPercent" class="progress-percent">0%</div>
+            <div id="progressText">等待开始…</div>
+            <details class="id-details">
+                <summary class="id-summary">飞书 ID（可展开）</summary>
+                <div id="idBoard" class="id-board">title_block_id: -&#10;todo_block_id: -&#10;summary_block_id: -&#10;meta_block_id: -&#10;image_block_id: -</div>
+            </details>
+            <div id="logBoard" class="log-board">[日志] 等待开始…</div>
+        </div>
+
+        <div id="statusBox" class="status"></div>
+    </div>
+
+    <div id="previewModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+            <h2 id="previewModalTitle" class="modal-title">请确认 AI 抽取结果</h2>
+            <p class="modal-desc">确认无误后再写入飞书。你也可以先手工微调，再点击确认写入；如果效果不理想，可重新提取或直接取消。</p>
+            <div class="preview-grid">
+                <div class="field">
+                    <label for="previewDate">日期（MMDD）</label>
+                    <input id="previewDate" type="text" maxlength="4" placeholder="例如 0426">
+                </div>
+                <div class="field">
+                    <label for="previewTopic">主题</label>
+                    <input id="previewTopic" type="text" placeholder="请确认主题">
+                </div>
+                <div class="field">
+                    <label for="previewSummary">摘要</label>
+                    <textarea id="previewSummary" rows="4" placeholder="请确认摘要"></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="confirmPreviewBtn" class="primary-btn" type="button">确认并写入飞书</button>
+                <button id="retryExtractBtn" class="secondary-btn" type="button">重新提取</button>
+                <button id="cancelPreviewBtn" class="ghost-btn" type="button">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById("notice-form");
+            const submitBtn = document.getElementById("submitBtn");
+            const progressText = document.getElementById("progressText");
+            const progressBar = document.getElementById("progressBar");
+            const progressPercent = document.getElementById("progressPercent");
+            const statusBox = document.getElementById("statusBox");
+            const idBoard = document.getElementById("idBoard");
+            const logBoard = document.getElementById("logBoard");
+            const imageInput = document.getElementById("image");
+            const pasteZone = document.getElementById("pasteZone");
+            const pastePreview = document.getElementById("pastePreview");
+            const clearPastedBtn = document.getElementById("clearPastedBtn");
+            const previewModal = document.getElementById("previewModal");
+            const previewDate = document.getElementById("previewDate");
+            const previewTopic = document.getElementById("previewTopic");
+            const previewSummary = document.getElementById("previewSummary");
+            const confirmPreviewBtn = document.getElementById("confirmPreviewBtn");
+            const retryExtractBtn = document.getElementById("retryExtractBtn");
+            const cancelPreviewBtn = document.getElementById("cancelPreviewBtn");
+
+            const extractUrl = "{% url 'extract_notice_preview' %}";
+            const streamUrl = "{% url 'process_notice_stream' %}";
+
+            let pastedImageFile = null;
+            let currentPreview = null;
+
+            const ids = {
+                title_block_id: "-",
+                todo_block_id: "-",
+                summary_block_id: "-",
+                meta_block_id: "-",
+                image_block_id: "-"
+            };
+
+            function renderIds() {
+                idBoard.textContent =
+                    "title_block_id: " + ids.title_block_id + "\n" +
+                    "todo_block_id: " + ids.todo_block_id + "\n" +
+                    "summary_block_id: " + ids.summary_block_id + "\n" +
+                    "meta_block_id: " + ids.meta_block_id + "\n" +
+                    "image_block_id: " + ids.image_block_id;
+            }
+
+            function resetIds() {
+                ids.title_block_id = "-";
+                ids.todo_block_id = "-";
+                ids.summary_block_id = "-";
+                ids.meta_block_id = "-";
+                ids.image_block_id = "-";
+                renderIds();
+            }
+
+            function setStatus(type, message) {
+                statusBox.textContent = message;
+                statusBox.className = "status visible " + type;
+            }
+
+            function hideStatus() {
+                statusBox.className = "status";
+                statusBox.textContent = "";
+            }
+
+            function nowTimeText() {
+                const d = new Date();
+                return d.toLocaleTimeString("zh-CN", { hour12: false });
+            }
+
+            function resetLogs() {
+                logBoard.textContent = "[日志] 等待开始…";
+                logBoard.scrollTop = logBoard.scrollHeight;
+            }
+
+            function appendLog(message) {
+                const line = "[" + nowTimeText() + "] " + (message || "");
+                if (logBoard.textContent === "[日志] 等待开始…") {
+                    logBoard.textContent = line;
+                } else {
+                    logBoard.textContent += "\n" + line;
+                }
+                logBoard.scrollTop = logBoard.scrollHeight;
+            }
+
+            function setProgress(step, total) {
+                if (!total || total <= 0) {
+                    progressBar.style.width = "0%";
+                    progressPercent.textContent = "0%";
+                    return;
+                }
+                const safeStep = Math.max(0, Math.min(step || 0, total));
+                const percent = Math.round((safeStep / total) * 100);
+                progressBar.style.width = percent + "%";
+                progressPercent.textContent = percent + "%";
+            }
+
+            function setMainBusy(isBusy) {
+                submitBtn.disabled = isBusy;
+            }
+
+            function setPreviewBusy(isBusy) {
+                confirmPreviewBtn.disabled = isBusy;
+                retryExtractBtn.disabled = isBusy;
+                cancelPreviewBtn.disabled = isBusy;
+            }
+
+            function setPastedImage(file) {
+                pastedImageFile = file;
+                if (!file) {
+                    pastePreview.style.display = "none";
+                    pastePreview.removeAttribute("src");
+                    pasteZone.textContent = "点击这里后按 Ctrl+V 粘贴图片";
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                pastePreview.src = url;
+                pastePreview.style.display = "block";
+                pasteZone.textContent = "已粘贴图片，可直接提交";
+            }
+
+            function extractPastedImageFromEvent(e) {
+                const clipboard = e.clipboardData;
+                if (!clipboard || !clipboard.items) return null;
+                for (const item of clipboard.items) {
+                    if (item.type && item.type.startsWith("image/")) {
+                        const blob = item.getAsFile();
+                        if (!blob) return null;
+                        const ext = item.type.split("/")[1] || "png";
+                        return new File([blob], "pasted-image." + ext, { type: item.type });
+                    }
+                }
+                return null;
+            }
+
+            function getSelectedImageFile() {
+                if (pastedImageFile) return pastedImageFile;
+                if (imageInput.files && imageInput.files.length > 0) {
+                    return imageInput.files[0];
+                }
+                return null;
+            }
+
+            function buildFormDataWithImage() {
+                const fd = new FormData(form);
+                const imageFile = getSelectedImageFile();
+                if (!imageFile) return null;
+                fd.set("image", imageFile, imageFile.name || "notice-image.png");
+                return fd;
+            }
+
+            function openPreviewModal(extracted) {
+                currentPreview = extracted || {};
+                previewDate.value = currentPreview.date_mmdd || "";
+                previewTopic.value = currentPreview.topic || "";
+                previewSummary.value = currentPreview.summary || "";
+                previewModal.classList.add("visible");
+                previewModal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("modal-open");
+            }
+
+            function closePreviewModal() {
+                previewModal.classList.remove("visible");
+                previewModal.setAttribute("aria-hidden", "true");
+                document.body.classList.remove("modal-open");
+            }
+
+            function getPreviewFields() {
+                return {
+                    date_mmdd: previewDate.value.trim(),
+                    topic: previewTopic.value.trim(),
+                    summary: previewSummary.value.trim()
+                };
+            }
+
+            async function requestPreviewExtraction() {
+                hideStatus();
+                setMainBusy(true);
+                setPreviewBusy(true);
+                closePreviewModal();
+                progressText.textContent = "步骤 1/2：正在调用 LLM 提取截图内容…";
+                setProgress(0, 7);
+                resetIds();
+
+                const fd = buildFormDataWithImage();
+                if (!fd) {
+                    setMainBusy(false);
+                    setPreviewBusy(false);
+                    progressText.textContent = "已停止";
+                    setStatus("err", "请先上传图片或粘贴截图。");
+                    appendLog("未检测到可提交图片");
+                    return;
+                }
+
+                appendLog("开始执行 AI 抽取预览");
+
+                try {
+                    const res = await fetch(extractUrl, {
+                        method: "POST",
+                        body: fd,
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        throw new Error(data.message || ("网络错误：" + res.status));
+                    }
+
+                    progressText.textContent = "步骤 2/2：已完成抽取，等待人工确认…";
+                    setProgress(1, 7);
+                    appendLog("AI 抽取完成，等待人工确认");
+                    setStatus("info", data.message || "请确认抽取结果。");
+                    openPreviewModal(data.extracted || {});
+                } catch (err) {
+                    progressText.textContent = "已停止";
+                    appendLog("抽取失败：" + (err.message || String(err)));
+                    setStatus("err", err.message || String(err));
+                } finally {
+                    setMainBusy(false);
+                    setPreviewBusy(false);
+                }
+            }
+
+            async function syncConfirmedNotice() {
+                const extracted = getPreviewFields();
+                if (!extracted.topic) {
+                    setStatus("err", "主题不能为空。");
+                    return;
+                }
+                if (!extracted.summary) {
+                    setStatus("err", "摘要不能为空。");
+                    return;
+                }
+
+                const fd = buildFormDataWithImage();
+                if (!fd) {
+                    closePreviewModal();
+                    progressText.textContent = "已停止";
+                    setStatus("err", "确认写入时未找到图片，请重新上传或粘贴后再试。");
+                    appendLog("确认写入失败：图片已丢失");
+                    return;
+                }
+
+                fd.set("date_mmdd", extracted.date_mmdd);
+                fd.set("topic", extracted.topic);
+                fd.set("summary", extracted.summary);
+
+                hideStatus();
+                setMainBusy(true);
+                setPreviewBusy(true);
+                closePreviewModal();
+                progressText.textContent = "正在连接服务器…";
+                appendLog("人工已确认抽取结果，开始写入飞书");
+
+                try {
+                    const res = await fetch(streamUrl, {
+                        method: "POST",
+                        body: fd,
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+
+                    if (!res.ok || !res.body) {
+                        throw new Error("网络错误：" + res.status);
+                    }
+
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+
+                    while (true) {
+                        const result = await reader.read();
+                        if (result.done) break;
+                        buffer += decoder.decode(result.value, { stream: true });
+                        const parts = buffer.split("\n");
+                        buffer = parts.pop() || "";
+
+                        for (const line of parts) {
+                            if (!line.trim()) continue;
+                            let msg;
+                            try {
+                                msg = JSON.parse(line);
+                            } catch (err) {
+                                continue;
+                            }
+
+                            if (msg.type === "progress") {
+                                progressText.textContent = msg.message || "";
+                                appendLog(msg.message || "收到进度更新");
+                                setProgress(msg.step, msg.total);
+                                if (msg.feishu_ids) {
+                                    if (msg.feishu_ids.title_block_id) ids.title_block_id = msg.feishu_ids.title_block_id;
+                                    if (msg.feishu_ids.todo_block_id) ids.todo_block_id = msg.feishu_ids.todo_block_id;
+                                    if (msg.feishu_ids.summary_block_id) ids.summary_block_id = msg.feishu_ids.summary_block_id;
+                                    if (msg.feishu_ids.meta_block_id) ids.meta_block_id = msg.feishu_ids.meta_block_id;
+                                    if (msg.feishu_ids.image_block_id) ids.image_block_id = msg.feishu_ids.image_block_id;
+                                    renderIds();
+                                }
+                            } else if (msg.type === "error") {
+                                progressText.textContent = "已停止";
+                                appendLog("失败：" + (msg.message || "处理失败"));
+                                setStatus("err", msg.message || "处理失败");
+                                return;
+                            } else if (msg.type === "done") {
+                                progressText.textContent = "全部完成";
+                                setProgress(1, 1);
+                                appendLog("全部完成");
+                                if (msg.feishu) {
+                                    if (msg.feishu.title_block_id) ids.title_block_id = msg.feishu.title_block_id;
+                                    if (msg.feishu.todo_block_id) ids.todo_block_id = msg.feishu.todo_block_id;
+                                    if (msg.feishu.summary_block_id) ids.summary_block_id = msg.feishu.summary_block_id;
+                                    if (msg.feishu.meta_block_id) ids.meta_block_id = msg.feishu.meta_block_id;
+                                    if (msg.feishu.image_block_id) ids.image_block_id = msg.feishu.image_block_id;
+                                    renderIds();
+                                }
+                                setStatus("ok", "已同步到飞书文档。");
+                            }
+                        }
+                    }
+                } catch (err) {
+                    progressText.textContent = "已停止";
+                    appendLog("异常：" + (err.message || String(err)));
+                    setStatus("err", err.message || String(err));
+                } finally {
+                    setMainBusy(false);
+                    setPreviewBusy(false);
+                }
+            }
+
+            pasteZone.addEventListener("focus", function () {
+                pasteZone.classList.add("active");
+            });
+
+            pasteZone.addEventListener("blur", function () {
+                pasteZone.classList.remove("active");
+            });
+
+            pasteZone.addEventListener("paste", function (e) {
+                const img = extractPastedImageFromEvent(e);
+                if (!img) return;
+                e.preventDefault();
+                setPastedImage(img);
+                appendLog("已接收粘贴图片");
+            });
+
+            document.addEventListener("paste", function (e) {
+                if (document.activeElement === pasteZone) return;
+                const img = extractPastedImageFromEvent(e);
+                if (!img) return;
+                e.preventDefault();
+                setPastedImage(img);
+                appendLog("已接收粘贴图片");
+            });
+
+            imageInput.addEventListener("change", function () {
+                if (imageInput.files && imageInput.files.length > 0) {
+                    setPastedImage(null);
+                    appendLog("已选择本地图片");
+                }
+            });
+
+            clearPastedBtn.addEventListener("click", function () {
+                if (!pastedImageFile) return;
+                setPastedImage(null);
+                appendLog("已清除粘贴图片");
+            });
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                resetLogs();
+                requestPreviewExtraction();
+            });
+
+            confirmPreviewBtn.addEventListener("click", function () {
+                syncConfirmedNotice();
+            });
+
+            retryExtractBtn.addEventListener("click", function () {
+                appendLog("用户选择重新提取");
+                requestPreviewExtraction();
+            });
+
+            cancelPreviewBtn.addEventListener("click", function () {
+                closePreviewModal();
+                progressText.textContent = "已取消写入";
+                setStatus("info", "已取消写入飞书。");
+                appendLog("用户取消写入飞书");
+            });
+
+            renderIds();
+        })();
+    </script>
+</body>
+</html>

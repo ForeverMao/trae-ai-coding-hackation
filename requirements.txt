@@ -1,0 +1,8 @@
+# 兼容保留：推荐优先使用 `uv sync` 安装依赖
+django>=5.1
+requests>=2.32.0
+zai-sdk>=0.2.2
+lark-oapi>=1.5.3
+python-dotenv>=1.2.2
+loguru>=0.7.3
+pillow
